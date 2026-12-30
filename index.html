@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Medmeet</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+         background: #0b1220; color: #e8eefc; font: 17px/1.7 system-ui, sans-serif; text-align: center; }
+  main { max-width: 420px; }
+  h1 { margin: 0 0 8px; }
+  p { color: #b8c4dc; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Medmeet</h1>
+  <p id="say">Opening the meeting…<br>កំពុងបើកការប្រជុំ…</p>
+</main>
+<script>
+// This page only forwards to wherever Medmeet is running now (written in link.json).
+async function go() {
+  try {
+    const { url } = await (await fetch('link.json?at=' + Date.now(), { cache: 'no-store' })).json();
+    if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url)) throw new Error('no address');
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 10000);
+    const reply = await fetch(url + '/ping', { cache: 'no-store', signal: stop.signal });
+    if (!reply.ok || (await reply.text()) !== 'medmeet') throw new Error('not running');
+    location.replace(url + (location.hash === '#admin' ? '/admin' : '/') + location.search);
+  } catch {
+    document.getElementById('say').innerHTML = 'Medmeet is not running right now. This page keeps trying by itself.<br>Medmeet មិនទាន់ដំណើរការទេ។ ទំព័រនេះនឹងសាកម្ដងទៀតដោយខ្លួនឯង។';
+    setTimeout(go, 5000);
+  }
+}
+go();
+</script>
+</body>
+</html>

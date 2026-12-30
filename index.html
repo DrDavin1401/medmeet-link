@@ -2,24 +2,68 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Medmeet</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medmeet">
 <style>
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
-         background: #0b1220; color: #e8eefc; font: 17px/1.7 system-ui, sans-serif; text-align: center; }
-  main { max-width: 420px; }
-  h1 { margin: 0 0 8px; }
-  p { color: #b8c4dc; }
+  body { margin: 0; min-height: 100vh; display: flex; padding: 24px; box-sizing: border-box;
+         background: #fff; color: #0f172a; font: 17px/1.6 system-ui, "Khmer OS", "Leelawadee UI", sans-serif; text-align: center; }
+  main { max-width: 420px; width: 100%; margin: auto; }   /* centred, and still scrollable when tall */
+  img { border-radius: 22px; }
+  h1 { margin: 8px 0; color: #0b1f3a; }
+  p { color: #5b6b86; }
+  a { color: #1d4ed8; }
+  .card { border: 1px solid #d9e3f4; border-radius: 14px; padding: 12px 16px; margin: 10px 0; text-align: left; box-shadow: 0 6px 22px rgba(11, 31, 58, .07); }
+  .card b { color: #0b1f3a; }
+  button, .open { display: block; width: 100%; box-sizing: border-box; font: inherit; font-weight: 700; padding: 13px; margin: 14px 0 6px; border: 0; border-radius: 12px; background: #1d4ed8; color: #fff; text-decoration: none; cursor: pointer; }
+  .small { font-size: 15px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
+  <img src="icon.svg" width="92" height="92" alt="">
   <h1>Medmeet</h1>
   <p id="say">Opening the meeting…<br>កំពុងបើកការប្រជុំ…</p>
+
+  <section id="install" hidden>
+    <p>Put Medmeet on your phone or computer. It is free.<br>ដាក់ Medmeet លើទូរស័ព្ទ ឬកុំព្យូទ័ររបស់អ្នក ដោយឥតគិតថ្លៃ។</p>
+    <button type="button" id="installNow" hidden>Install app · ដំឡើងកម្មវិធី</button>
+    <div class="card"><b>Android (Chrome)</b><br>Tap the menu ⋮, then <b>Add to Home screen</b>, then <b>Install</b>.<br>ចុចម៉ឺនុយ ⋮ រួចចុច Add to Home screen ហើយចុច Install។</div>
+    <div class="card"><b>iPhone / iPad (Safari)</b><br>Tap <b>Share</b>, then <b>Add to Home Screen</b>.<br>ចុច Share រួចចុច Add to Home Screen។</div>
+    <div class="card"><b>Computer (Chrome or Edge)</b><br>Press the install icon at the right of the address bar.<br>ចុចរូបតំណាង Install នៅខាងស្ដាំរបារអាសយដ្ឋាន។</div>
+    <a class="open" href="./">Open Medmeet · បើក Medmeet</a>
+  </section>
+
+  <p class="small" id="getApp"><a href="#install">Get the app · ដំឡើងកម្មវិធី</a></p>
 </main>
 <script>
-// This page only forwards to wherever Medmeet is running now (written in link.json).
+// This page forwards to wherever Medmeet is running now (written in link.json),
+// and is also what gets installed, so the icon keeps working after a restart.
+const $ = (id) => document.getElementById(id);
+let offer = null;
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  offer = event;
+  $('installNow').hidden = false;
+});
+$('installNow').addEventListener('click', async () => {
+  if (!offer) return;
+  offer.prompt();
+  await offer.userChoice;
+  offer = null;
+  $('installNow').hidden = true;
+});
+window.addEventListener('hashchange', () => location.reload());
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
 async function go() {
   try {
     const { url } = await (await fetch('link.json?at=' + Date.now(), { cache: 'no-store' })).json();
@@ -30,11 +74,18 @@ async function go() {
     if (!reply.ok || (await reply.text()) !== 'medmeet') throw new Error('not running');
     location.replace(url + (location.hash === '#admin' ? '/admin' : '/') + location.search);
   } catch {
-    document.getElementById('say').innerHTML = 'Medmeet is not running right now. This page keeps trying by itself.<br>Medmeet មិនទាន់ដំណើរការទេ។ ទំព័រនេះនឹងសាកម្ដងទៀតដោយខ្លួនឯង។';
+    $('say').innerHTML = 'Medmeet is not running right now. This page keeps trying by itself.<br>Medmeet មិនទាន់ដំណើរការទេ។ ទំព័រនេះនឹងសាកម្ដងទៀតដោយខ្លួនឯង។';
     setTimeout(go, 5000);
   }
 }
-go();
+
+if (location.hash === '#install') {
+  $('say').hidden = true;
+  $('getApp').hidden = true;
+  $('install').hidden = false;
+} else {
+  go();
+}
 </script>
 </body>
 </html>
